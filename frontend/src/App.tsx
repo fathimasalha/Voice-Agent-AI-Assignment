@@ -155,7 +155,9 @@ const App: React.FC = () => {
     const connect = () => {
       if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) return;
 
-      socket = new WebSocket('ws://localhost:8000/ws/voice');
+      const wsUrl = import.meta.env.VITE_AGENT_URL || 'ws://localhost:8000';
+      const wsFinalUrl = wsUrl.startsWith('http') ? wsUrl.replace('http', 'ws') : wsUrl.startsWith('ws') ? wsUrl : `ws://${wsUrl}`;
+      socket = new WebSocket(`${wsFinalUrl}/ws/voice`);
       socketRef.current = socket;
 
       socket.onopen = () => {

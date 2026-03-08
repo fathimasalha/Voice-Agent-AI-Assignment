@@ -1,0 +1,26 @@
+[
+  {
+    "id": "c1",
+    "patient_name": "Ananya Sharma",
+    "phone": "+91 9876543210",
+    "doctor_name": "Dr. Sharma",
+    "language": "HI",
+    "campaign_type": "reminder"
+  },
+  {
+    "id": "c2",
+    "patient_name": "Karthik Raja",
+    "phone": "+91 9123456789",
+    "doctor_name": "Dr. Krishnan",
+    "language": "TA",
+    "campaign_type": "reminder"
+  },
+  {
+    "id": "c3",
+    "patient_name": "John Doe",
+    "phone": "+91 9988776655",
+    "doctor_name": "Dr. Patel",
+    "language": "EN",
+    "campaign_type": "follow_up"
+  }
+]

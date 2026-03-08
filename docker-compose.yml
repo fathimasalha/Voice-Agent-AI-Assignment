@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  # ── Redis (Session Memory) ──
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── PostgreSQL (Persistent Storage) ──
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: voice_agent
+      POSTGRES_USER: voice_agent
+      POSTGRES_PASSWORD: voice_agent_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U voice_agent" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Node.js Appointment Service ──
+  appointment-service:
+    build:
+      context: ./backend/src
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Python AI Backend ──
+  ai-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - APPOINTMENT_SERVICE_URL=http://appointment-service:3000
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql://voice_agent:voice_agent_secret@postgres:5432/voice_agent
+    depends_on:
+      redis:
+        condition: service_healthy
+      appointment-service:
+        condition: service_started
+    restart: unless-stopped
+
+  # ── Frontend ──
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - ai-backend
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  pg_data:
